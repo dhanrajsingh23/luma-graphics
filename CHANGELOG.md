@@ -12,3 +12,8 @@
 - Added an OpenGL 4.3 compute-shader path tracer through the optional `gpu` extra.
 - Kept the CPU renderer as the default and documented GPU setup and fallback.
 - Rewrote the Python guide around install, first render, pixel drawing, quick reference, and common fixes.
+
+## 0.4.0 — complete Python API guide
+
+- Replaced the short quick-start with a full beginner-friendly guide and reference for every public Python API.
+- Explained frames, device state, color packing, alpha handling, pixel memory layout, ray tracing controls, CPU/GPU behavior, image saving, and common errors.

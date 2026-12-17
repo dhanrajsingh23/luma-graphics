@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "luma-graphics"
-version = "0.3.0"
-description = "A beginner-friendly graphics and path tracing library with optional GPU rendering"
+version = "0.4.0"
+description = "Beginner-friendly graphics and path tracing API with optional GPU rendering"
 readme = { file = "PYTHON_README.md", content-type = "text/markdown" }
 requires-python = ">=3.10"
 license = "MIT"
