@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0 — 3D game API
+
+- Added `Game3D`, a high-level real-time 3D game layer backed by Panda3D.
+- Added 3D entities with models, positions, rotations, scale, color, textures,
+  velocity, and per-frame updates; convenience cube and sphere models; a
+  perspective camera; ambient and directional lighting; optional shadows; and
+  keyboard state and edge input.
+- Added the optional `game3d` install extra and a complete 3D starter guide.
+- Clarified that this version's 3D renderer is real-time raster graphics and
+  that the separate Luma path tracer is still an offline built-in demo scene.
+
 ## 0.5.0 — 2D game development API
 
 - Added the optional pygame-ce game window, clocked loop, scenes, drawable

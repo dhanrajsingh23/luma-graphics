@@ -1,8 +1,8 @@
 # Luma Graphics: complete guide
 
-Luma is a beginner-friendly Python library for making 2D games, drawing pixels,
-saving images, and learning how ray tracing works. Install the optional game
-extra to get a window, game loop, scenes, objects, and keyboard and mouse input.
+Luma is a beginner-friendly Python library for making 2D and 3D games, drawing
+pixels, saving images, and learning how ray tracing works. Optional extras add
+a 2D game framework or a real-time 3D game framework.
 
 This guide explains the whole public Python API, how its state rules work, what
 the built-in ray tracer renders, how to choose the CPU or GPU, and how to fix
@@ -19,8 +19,9 @@ common problems.
 7. [Save images and read pixels](#7-save-images-and-read-pixels)
 8. [Complete API reference](#8-complete-api-reference)
 9. [Errors and fixes](#9-errors-and-fixes)
-10. [What Luma does and does not do](#10-what-luma-does-and-does-not-do)
+10. [What Luma includes today](#10-what-luma-includes-today)
 11. [Build a 2D game](#11-build-a-2d-game)
+12. [Build a 3D game](#12-build-a-3d-game)
 
 ## 1. Install Luma
 
@@ -37,6 +38,12 @@ To make a game with a window, install the optional `game` extra:
 python -m pip install "luma-graphics[game]"
 ```
 
+For real-time 3D games, install the optional `game3d` extra:
+
+```console
+python -m pip install "luma-graphics[game3d]"
+```
+
 To use GPU path tracing, install the optional `gpu` extra:
 
 ```console
@@ -46,7 +53,8 @@ python -m pip install "luma-graphics[gpu]"
 GPU rendering needs a graphics driver that exposes OpenGL 4.3 or newer. If your
 computer has no supported GPU or driver, the CPU renderer still works. The GPU
 extra is optional, so you do not need it for pixel drawing or CPU rendering.
-You can install both extras with `python -m pip install "luma-graphics[game,gpu]"`.
+You can install all the optional backends with
+`python -m pip install "luma-graphics[game,game3d,gpu]"`.
 
 To check the installed package version:
 
@@ -310,13 +318,13 @@ Everything listed here is imported from the top-level `luma` package.
 
 ### `luma.__version__`
 
-Text value with the installed package version, for example `"0.5.0"`.
+Text value with the installed package version, for example `"0.6.0"`.
 
 ### `luma.__all__`
 
 List of public names re-exported by `from luma import *`: `Device`, `Entity`,
-`Game`, `Input`, `LumaError`, `Scene`, `StateError`, `create_device`, `rgb`,
-and `rgba`.
+`Camera3D`, `Device`, `Entity`, `Entity3D`, `Game`, `Game3D`, `Input`, `Input3D`,
+`LumaError`, `Scene`, `StateError`, `create_device`, `rgb`, and `rgba`.
 
 ### `Device(width, height)`
 
@@ -445,10 +453,10 @@ outside a frame, saving during a frame, or using a closed device. You can catch
 all Luma-specific errors with `except LumaError:` or just state errors with
 `except StateError:`.
 
-The game API adds `Game`, `Scene`, `Entity`, and `Input`, documented with
-examples in [Build a 2D game](#11-build-a-2d-game). The game window requires
-the optional `game` install extra; importing these names does not require
-pygame-ce until a window or texture operation is used.
+The game APIs also add `Game3D`, `Entity3D`, `Camera3D`, and `Input3D`. See
+[Build a 2D game](#11-build-a-2d-game) and [Build a 3D game](#12-build-a-3d-game).
+The windows require their optional install extras; importing these names does
+not load pygame-ce or Panda3D until the relevant renderer starts.
 
 ## 9. Errors and fixes
 
@@ -457,6 +465,8 @@ pygame-ce until a window or texture operation is used.
 | `ModuleNotFoundError: No module named 'luma'` | Luma is not installed in the Python environment running your script. | Run `python -m pip install luma-graphics` with that same Python. |
 | `ModuleNotFoundError: No module named 'moderngl'` | The optional GPU dependency is missing. | Install `python -m pip install "luma-graphics[gpu]"` or choose the CPU backend. |
 | `RuntimeError` says the game window needs pygame-ce | The window dependency is missing. | Install `python -m pip install "luma-graphics[game]"`. |
+| `RuntimeError` says 3D games need Panda3D | The optional 3D engine is missing. | Install `python -m pip install "luma-graphics[game3d]"`. |
+| A model or texture file cannot load | The path is wrong or the file uses an unsupported format. | Check the path and use a Panda3D-readable model or image file. |
 | GPU/OpenGL `RuntimeError` | The driver or graphics device cannot create an OpenGL 4.3 compute context. | Update the graphics driver or use `backend="cpu"`. |
 | `StateError` from `clear()` or `pixel()` | No drawing frame is open. | Put drawing calls inside `with image.frame():`. |
 | `StateError` from `raytrace()` | Another drawing frame is still open. | Finish the frame before tracing. |
@@ -468,14 +478,15 @@ pygame-ce until a window or texture operation is used.
 
 ## 10. What Luma includes today
 
-Luma includes a beginner-oriented 2D game loop, scenes, rectangle and circle
-entities, basic movement and collision checks, keyboard/mouse input, a CPU
-framebuffer, PNG/PPM export, and a built-in room scene for path tracing. Its
-optional GPU path tracer uses an OpenGL compute shader. The ray tracer currently
-renders its built-in demonstration room; it does not trace arbitrary game
-entities or turn a live 2D scene into a 3D ray-traced scene. Luma is a small
-foundation for games and graphics projects, rather than a mature 3D engine with
-a full editor, physics solver, animation system, or asset pipeline.
+Luma includes a beginner-oriented 2D game loop and a real-time 3D layer backed
+by Panda3D. The 3D API supports model loading, transforms, basic lighting,
+textures, a perspective camera, input, and update callbacks. The 3D scene is
+rendered by Panda3D's conventional real-time renderer, not by Luma's path tracer.
+Luma's separate optional GPU path tracer uses an OpenGL compute shader to render
+its built-in demonstration room. It does not currently trace arbitrary 3D game
+entities or provide real-time ray tracing. Luma is a growing game framework,
+not yet a mature engine with an editor, physics system, animation pipeline,
+networking layer, or full asset pipeline.
 
 The assembly and C files in the repository are educational prototypes. The
 Python package does not compile or load them. The CPU renderer is implemented
@@ -583,3 +594,90 @@ The game display is managed by pygame-ce. Luma's GPU path tracer creates its
 own compute context for each render and copies the result to CPU memory before
 display. This makes the APIs usable together, but does not share a live GPU
 context or provide real-time ray tracing of game objects.
+
+## 12. Build a 3D game
+
+Luma's 3D window is backed by Panda3D, a real-time 3D engine. You can load 3D
+models and textures, place and rotate entities in world space, configure a
+perspective camera, add basic scene lighting, read keyboard input, and update
+the world each frame. Install the optional 3D support:
+
+```console
+python -m pip install "luma-graphics[game3d]"
+```
+
+Save this as `game3d.py` and run `python game3d.py`:
+
+```python
+from luma import Camera3D, Game3D
+
+game = Game3D(
+    title="My first 3D game",
+    width=1280,
+    height=720,
+    camera=Camera3D(position=(0, -12, 6), target=(0, 0, 0)),
+)
+game.add_box(position=(0, 0, -1), scale=(12, 12, 0.5), color=(0.22, 0.28, 0.2))
+player = game.add_box(position=(0, 0, 0), scale=1.0, color=(0.2, 0.55, 1.0))
+
+def update(dt, input):
+    speed = 4.0  # world units per second
+    x = input.down("d") - input.down("a")
+    y = input.down("w") - input.down("s")
+    player.move(x * speed * dt, y * speed * dt, 0)
+    if input.pressed("escape"):
+        game.stop()
+
+game.run(update=update)
+```
+
+The coordinate convention is **X right, Y forward, Z up**. `dt` is seconds per
+frame. Multiplying movement by `dt` keeps the speed similar at different frame
+rates. `input.down(key)` reports a held key; `input.pressed(key)` and
+`input.released(key)` report its one-frame transitions. Keys are lowercase names
+such as `"w"`, `"space"`, `"arrow_up"`, and `"escape"`.
+
+### 3D API reference
+
+#### `Game3D(title="Luma 3D game", width=1280, height=720, *, background=(0.025, 0.035, 0.06, 1.0), target_fps=60, camera=None, shadows=False)`
+
+Creates the 3D game runner. `background` is RGBA with channel values between
+0 and 1. `camera` is a `Camera3D`; `shadows=True` enables shadow mapping for
+the directional light and costs extra rendering time. Call `add()` or
+`add_box()` / `add_sphere()` before `run()`. `run(update=None)` opens the
+window and repeatedly calls `update(dt, input)`. Closing the window or calling
+`stop()` ends the loop. Panda3D is required only when `run()` is called.
+
+#### `Camera3D(position=(0, -12, 6), target=(0, 0, 0), fov=60)`
+
+Describes the camera position and look-at target in world coordinates. `fov`
+is its perspective field of view in degrees.
+
+#### `Entity3D(model="models/box", position=(0, 0, 0), scale=1.0, color=(0.8, 0.8, 0.85, 1.0), rotation=(0, 0, 0), *, texture=None, velocity=(0, 0, 0), name=None)`
+
+Describes a 3D model. `model` is a Panda3D model path or a model file path;
+`texture` is an optional image file. `position`, `rotation`, and `velocity`
+are three-number tuples; rotation is in degrees and velocity is world units
+per second. `scale` is one number or a three-number tuple. `color` uses RGB or
+RGBA values between 0 and 1. `visible` can hide the model after it loads.
+`move(x, y, z)` adds an offset. Override `update(dt, input)` for per-entity
+behavior. `node` is the underlying Panda3D NodePath after the game starts.
+
+#### `game.add(entity)`, `game.add_box(...)`, `game.add_sphere(...)`
+
+Add and return an `Entity3D`. The convenience methods create Panda3D's built-in
+box or sphere model. Add entities before starting the game.
+
+#### `Input3D`
+
+Passed into game and entity update callbacks. Provides `down(key)`,
+`pressed(key)`, and `released(key)` methods for keyboard input.
+
+### How 3D rendering and ray tracing fit together
+
+`Game3D` renders moving 3D models in real time through Panda3D. The existing
+`Device.raytrace()` method is a separate offline path tracer that renders Luma's
+fixed sample room into a pixel buffer. You can still save that buffer as an
+image, but it does not yet path-trace the models in a `Game3D` world. For now,
+use `Game3D` for interactive 3D graphics and `Device.raytrace()` for the
+separate path-tracing demonstration.
