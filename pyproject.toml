@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "luma-graphics"
+version = "0.2.0"
+description = "A beginner-friendly CPU graphics and path tracing library"
+readme = { file = "PYTHON_README.md", content-type = "text/markdown" }
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["graphics", "ray tracing", "framebuffer", "education"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Multimedia :: Graphics",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+]
+
+[project.urls]
+Homepage = "https://github.com/dhanrajsingh23/luma-graphics"
+Documentation = "https://github.com/dhanrajsingh23/luma-graphics/blob/main/PYTHON_README.md"
+Repository = "https://github.com/dhanrajsingh23/luma-graphics"
+Issues = "https://github.com/dhanrajsingh23/luma-graphics/issues"
+
+[tool.setuptools]
+packages = ["luma"]
+
+[tool.setuptools.package-data]
+luma = ["py.typed"]
