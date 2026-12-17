@@ -44,7 +44,7 @@ def _channels(color: int) -> tuple[int, int, int, int]:
 
 
 class Device:
-    """A CPU framebuffer with a small device/frame API."""
+    """A framebuffer with a small device/frame API."""
 
     __slots__ = ("width", "height", "_pixels", "_recording", "_closed")
 
@@ -119,11 +119,14 @@ class Device:
         if not self._recording:
             raise StateError("drawing requires an open frame; use 'with device.frame()'")
 
-    def raytrace(self, samples: int = 4, bounces: int = 2, seed: int = 1) -> "Device":
+    def raytrace(self, samples: int = 4, bounces: int = 2, seed: int = 1,
+                 backend: str = "cpu") -> "Device":
         """Path-trace Luma's demo room into the framebuffer.
 
         ``samples`` is the number of camera paths per pixel (1..256), ``bounces``
         controls diffuse/reflection depth (1..12), and ``seed`` makes output repeatable.
+        Use ``backend="gpu"`` to run the renderer on an OpenGL 4.3 GPU. Install
+        the optional GPU support with ``pip install luma-graphics[gpu]``.
         This call manages its own frame and returns the device.
         """
         self._check_open()
@@ -135,10 +138,16 @@ class Device:
             raise ValueError("bounces must be an integer from 1 to 12")
         if not isinstance(seed, int):
             raise TypeError("seed must be an integer")
-        scene = _Scene(random.Random(seed & 0xFFFFFFFF))
+        if backend not in ("cpu", "gpu"):
+            raise ValueError("backend must be 'cpu' or 'gpu'")
         self.begin()
         try:
-            scene.render(self._pixels, self.width, self.height, samples, bounces)
+            if backend == "gpu":
+                from .gpu import render
+                render(self._pixels, self.width, self.height, samples, bounces, seed)
+            else:
+                scene = _Scene(random.Random(seed & 0xFFFFFFFF))
+                scene.render(self._pixels, self.width, self.height, samples, bounces)
         finally:
             self.end()
         return self
@@ -203,7 +212,7 @@ class Device:
 
 
 def create_device(width: int, height: int) -> Device:
-    """Create a CPU framebuffer device."""
+    """Create a framebuffer device. Rendering backend is selected per operation."""
     return Device(width, height)
 
 

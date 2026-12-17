@@ -1,114 +1,76 @@
 # Luma Graphics
 
-**Draw pixels, make images, and explore ray tracing with a few lines of Python.**
+Draw images and render a small 3D scene with Python. Luma works on the CPU by
+default. You can install its optional GPU renderer for faster path tracing.
 
-Luma is a small CPU graphics library for learning and quick experiments. It needs Python 3.10 or newer and has no third-party runtime dependencies. You do not need a graphics card, a compiler, or a windowing toolkit.
+## 1. Install
 
-> Luma currently renders into an image in memory. It is not a Vulkan wrapper and does not open a live window or use the GPU.
+For the basic library:
 
-## Install
-
-```console
+```bash
 python -m pip install luma-graphics
 ```
 
-## Your first image
+For GPU rendering, install the GPU extra instead:
 
-Create a file named `first_image.py`:
-
-```python
-from luma import Device, rgb
-
-with Device(320, 200) as screen:
-    with screen.frame():
-        screen.clear(rgb(24, 32, 48))
-
-        # Draw a blue frame around the image.
-        blue = rgb(80, 180, 255)
-        for x in range(20, 300):
-            screen.pixel(x, 20, blue)
-            screen.pixel(x, 179, blue)
-        for y in range(20, 180):
-            screen.pixel(20, y, blue)
-            screen.pixel(299, y, blue)
-
-    screen.save("first_image.png")
-
-print("Saved first_image.png")
+```bash
+python -m pip install "luma-graphics[gpu]"
 ```
 
-Run it:
+GPU rendering needs a graphics card and an installed driver that supports
+OpenGL 4.3 or newer. If that is unavailable, use `backend="cpu"`.
 
-```console
-python first_image.py
-```
+## 2. Render a picture
 
-Open `first_image.png` with your usual image viewer.
-
-## Render a 3D scene
-
-Luma includes a path-traced room with soft light, shadows, diffuse bounce light, and a reflective sphere:
+Save this as `hello_luma.py` and run `python hello_luma.py`:
 
 ```python
 from luma import Device
 
-with Device(160, 100) as screen:
-    screen.raytrace(samples=8, bounces=2, seed=42)
-    screen.save("room.png")
+with Device(320, 200) as image:
+    image.raytrace(samples=8, bounces=3, backend="gpu")
+    image.save("room.png")
+
+print("Saved room.png")
 ```
 
-More samples reduce image noise; more bounces add indirect light and reflections. Both take longer, especially at larger image sizes. Start small (for example, 160×100 with 4–8 samples) and increase quality once the scene looks right. The `seed` makes a render repeatable.
+Change `backend="gpu"` to `backend="cpu"` to use the CPU renderer. The GPU
+option is for path tracing; drawing pixels and saving images works the same
+either way. Higher `samples` means less noise, and higher `bounces` adds more
+indirect light and reflections. Both make rendering take longer.
 
-## The frame idea
-
-Drawing commands belong inside a frame. The `with` form closes the frame for you, including when Python raises an error:
+## Draw pixels
 
 ```python
-with screen.frame():
-    screen.clear(rgb(0, 0, 0))
-    screen.pixel(10, 10, rgb(255, 255, 0))
+from luma import Device, rgb
+
+with Device(160, 100) as image:
+    with image.frame():
+        image.clear(rgb(25, 35, 55))
+        image.pixel(80, 50, rgb(255, 220, 80))
+    image.save("pixel.png")
 ```
 
-You can also manage the frame yourself with `screen.begin()` and `screen.end()`. Calling a drawing command outside a frame raises `StateError`.
+Coordinates start at `(0, 0)` in the top-left corner. Put drawing commands
+inside `image.frame()`. Save as `.png` or `.ppm`.
 
-The device itself is also a context manager. `with Device(...) as screen:` releases its framebuffer when the block ends.
+## Quick reference
 
-## Color and coordinates
+- `Device(width, height)` creates an image buffer.
+- `image.frame()` opens and closes a drawing frame safely.
+- `image.clear(color)` fills the image; `image.pixel(x, y, color)` sets one pixel.
+- `image.raytrace(samples=4, bounces=2, seed=1, backend="cpu")` renders the demo room.
+- `image.save("picture.png")` writes the image to disk.
+- `rgb(r, g, b)` and `rgba(r, g, b, a)` make colors. Channel values range from 0 to 255.
 
-Use `rgb(red, green, blue)` for an opaque color or `rgba(red, green, blue, alpha)` for all four channels. Each channel is an integer from 0 to 255. The first pixel is at `(0, 0)` in the top-left corner. Coordinates outside the image raise `IndexError`.
+## If something goes wrong
 
-## Save or inspect the pixels
+- **`No module named 'luma'`**: install with `python -m pip install luma-graphics`.
+- **GPU support or OpenGL error**: install `python -m pip install "luma-graphics[gpu]"`, update your graphics driver, or switch to `backend="cpu"`.
+- **Drawing state error**: put `clear()` and `pixel()` inside `with image.frame():`.
+- **Noisy render**: increase `samples`, or render a smaller image first.
 
-```python
-screen.save("picture.png")  # PNG
-screen.save("picture.ppm")  # PPM, supported by many image tools
-```
-
-`screen.pixels` gives a read-only, row-major view of packed 32-bit colors. Each pixel uses `0xAABBGGRR` integer packing (RGBA bytes on little-endian computers).
-
-## Small API reference
-
-- `Device(width, height)` — create a framebuffer; each dimension must be from 1 to 8192.
-- `screen.frame()` — safely open and close a drawing frame.
-- `screen.clear(color)` — fill the image with one color.
-- `screen.pixel(x, y, color)` — write one pixel inside a frame.
-- `screen.raytrace(samples=4, bounces=2, seed=1)` — render the built-in scene; this manages its own frame.
-- `screen.save(path)` — save `.png` or `.ppm` after a frame ends.
-- `screen.pixels` — read-only row-major pixel view.
-- `screen.close()` — release the framebuffer; also called when the device context exits.
-- `rgb(r, g, b)` / `rgba(r, g, b, a)` — pack color channels.
-
-## Common hiccups
-
-- **`ModuleNotFoundError: No module named 'luma'`** — install with `python -m pip install luma-graphics`.
-- **`StateError` while drawing** — put `clear()` and `pixel()` calls inside `with screen.frame():`.
-- **The render looks noisy** — raise `samples`, or use a smaller image while experimenting.
-- **Saving says the format is unsupported** — use a `.png` or `.ppm` file extension.
-
-## Project details
-
-Luma is an educational CPU renderer. Its path tracer is written in Python for accessibility, so it is slower than compiled renderers. The repository also contains an optional x86 assembly/C prototype, but the Python package does not compile or load that native code.
-
-## License
-
-MIT. See [`LICENSE`](LICENSE).
+Luma needs Python 3.10 or newer. GPU support uses an OpenGL compute shader and
+ModernGL; the CPU renderer has no third-party runtime dependencies. The included
+x86 assembly/C files are learning prototypes and are not loaded by this Python
+package. Luma is MIT licensed; see [`LICENSE`](LICENSE).
