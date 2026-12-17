@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "luma-graphics"
-version = "0.4.0"
-description = "Beginner-friendly graphics and path tracing API with optional GPU rendering"
+version = "0.5.0"
+description = "Beginner-friendly 2D game development, graphics, and path tracing API"
 readme = { file = "PYTHON_README.md", content-type = "text/markdown" }
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
-keywords = ["graphics", "ray tracing", "framebuffer", "education"]
+keywords = ["game development", "2D games", "graphics", "ray tracing", "framebuffer", "education"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Environment :: Console",
@@ -23,6 +23,7 @@ classifiers = [
 
 [project.optional-dependencies]
 gpu = ["moderngl>=5.10,<6"]
+game = ["pygame-ce>=2.5,<3"]
 
 [project.urls]
 Homepage = "https://github.com/dhanrajsingh23/luma-graphics"

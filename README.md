@@ -1,8 +1,8 @@
 # Luma Graphics: complete guide
 
-Luma is a small Python library for drawing pixels, saving images, and learning
-how ray tracing works. Its API is designed to stay short: make a `Device`, draw
-inside a frame, and save the result.
+Luma is a beginner-friendly Python library for making 2D games, drawing pixels,
+saving images, and learning how ray tracing works. Install the optional game
+extra to get a window, game loop, scenes, objects, and keyboard and mouse input.
 
 This guide explains the whole public Python API, how its state rules work, what
 the built-in ray tracer renders, how to choose the CPU or GPU, and how to fix
@@ -20,6 +20,7 @@ common problems.
 8. [Complete API reference](#8-complete-api-reference)
 9. [Errors and fixes](#9-errors-and-fixes)
 10. [What Luma does and does not do](#10-what-luma-does-and-does-not-do)
+11. [Build a 2D game](#11-build-a-2d-game)
 
 ## 1. Install Luma
 
@@ -28,6 +29,12 @@ dependencies:
 
 ```console
 python -m pip install luma-graphics
+```
+
+To make a game with a window, install the optional `game` extra:
+
+```console
+python -m pip install "luma-graphics[game]"
 ```
 
 To use GPU path tracing, install the optional `gpu` extra:
@@ -39,6 +46,7 @@ python -m pip install "luma-graphics[gpu]"
 GPU rendering needs a graphics driver that exposes OpenGL 4.3 or newer. If your
 computer has no supported GPU or driver, the CPU renderer still works. The GPU
 extra is optional, so you do not need it for pixel drawing or CPU rendering.
+You can install both extras with `python -m pip install "luma-graphics[game,gpu]"`.
 
 To check the installed package version:
 
@@ -302,12 +310,13 @@ Everything listed here is imported from the top-level `luma` package.
 
 ### `luma.__version__`
 
-Text value with the installed package version, for example `"0.4.0"`.
+Text value with the installed package version, for example `"0.5.0"`.
 
 ### `luma.__all__`
 
-List of public names re-exported by `from luma import *`: `Device`,
-`LumaError`, `StateError`, `create_device`, `rgb`, and `rgba`.
+List of public names re-exported by `from luma import *`: `Device`, `Entity`,
+`Game`, `Input`, `LumaError`, `Scene`, `StateError`, `create_device`, `rgb`,
+and `rgba`.
 
 ### `Device(width, height)`
 
@@ -436,12 +445,18 @@ outside a frame, saving during a frame, or using a closed device. You can catch
 all Luma-specific errors with `except LumaError:` or just state errors with
 `except StateError:`.
 
+The game API adds `Game`, `Scene`, `Entity`, and `Input`, documented with
+examples in [Build a 2D game](#11-build-a-2d-game). The game window requires
+the optional `game` install extra; importing these names does not require
+pygame-ce until a window or texture operation is used.
+
 ## 9. Errors and fixes
 
 | Error or symptom | What it means | What to do |
 | --- | --- | --- |
 | `ModuleNotFoundError: No module named 'luma'` | Luma is not installed in the Python environment running your script. | Run `python -m pip install luma-graphics` with that same Python. |
 | `ModuleNotFoundError: No module named 'moderngl'` | The optional GPU dependency is missing. | Install `python -m pip install "luma-graphics[gpu]"` or choose the CPU backend. |
+| `RuntimeError` says the game window needs pygame-ce | The window dependency is missing. | Install `python -m pip install "luma-graphics[game]"`. |
 | GPU/OpenGL `RuntimeError` | The driver or graphics device cannot create an OpenGL 4.3 compute context. | Update the graphics driver or use `backend="cpu"`. |
 | `StateError` from `clear()` or `pixel()` | No drawing frame is open. | Put drawing calls inside `with image.frame():`. |
 | `StateError` from `raytrace()` | Another drawing frame is still open. | Finish the frame before tracing. |
@@ -451,15 +466,120 @@ all Luma-specific errors with `except LumaError:` or just state errors with
 | `ValueError` from `save()` | The filename does not end in `.png` or `.ppm`. | Use one of those extensions. |
 | Image looks grainy | Too few paths were sampled for each pixel. | Increase `samples`; start with a smaller image to keep iteration quick. |
 
-## 10. What Luma does and does not do
+## 10. What Luma includes today
 
-Luma is a compact learning library, not a general-purpose graphics engine. It
-currently offers a CPU framebuffer, drawing of individual pixels, PNG/PPM
-export, and one built-in room scene for path tracing. Its GPU option accelerates
-that ray tracer with an OpenGL compute shader. Drawing commands are stored in
-memory and exported as an image; Luma does not create a live window.
+Luma includes a beginner-oriented 2D game loop, scenes, rectangle and circle
+entities, basic movement and collision checks, keyboard/mouse input, a CPU
+framebuffer, PNG/PPM export, and a built-in room scene for path tracing. Its
+optional GPU path tracer uses an OpenGL compute shader. The ray tracer currently
+renders its built-in demonstration room; it does not trace arbitrary game
+entities or turn a live 2D scene into a 3D ray-traced scene. Luma is a small
+foundation for games and graphics projects, rather than a mature 3D engine with
+a full editor, physics solver, animation system, or asset pipeline.
 
 The assembly and C files in the repository are educational prototypes. The
 Python package does not compile or load them. The CPU renderer is implemented
 in Python for clarity and portability, so it can be slower than native
 renderers. Luma is MIT licensed; see [`LICENSE`](LICENSE).
+
+## 11. Build a 2D game
+
+The `Game` API opens a window, runs a clocked update/draw loop, and routes
+keyboard and mouse events. `Scene` stores entities. Each `Entity` is a rectangle
+or circle that can move using velocity, draw an image texture, and check
+axis-aligned collisions. This is a small 2D framework; it does not include a
+3D camera or arbitrary-scene ray tracing.
+
+Install the game support first:
+
+```console
+python -m pip install "luma-graphics[game]"
+```
+
+Save this as `game.py` and run `python game.py`:
+
+```python
+import pygame
+from luma import Entity, Game, Scene
+
+game = Game("My first Luma game", 800, 450)
+game.scene = Scene(background=(25, 32, 48))
+player = game.scene.add(Entity(100, 180, 40, 40, (80, 190, 255)))
+game.scene.add(Entity(500, 200, 100, 30, (235, 120, 80)))
+
+def update(dt, input):
+    speed = 220  # pixels per second
+    player.velocity_x = (input.down(pygame.K_RIGHT) - input.down(pygame.K_LEFT)) * speed
+    player.velocity_y = (input.down(pygame.K_DOWN) - input.down(pygame.K_UP)) * speed
+    if input.pressed(pygame.K_ESCAPE):
+        game.stop()
+
+game.run(update=update)
+```
+
+The callback's `dt` is elapsed time in seconds (capped at 0.1 seconds after a
+slow frame). Multiplying speed by `dt` makes movement approximately consistent
+across frame rates. `input.down(key)` reports held keys; `input.pressed(key)`
+and `input.released(key)` report the one frame when a key changes state. Use
+`pygame.K_*` key constants.
+
+### Main game classes
+
+#### `Game(title="Luma game", width=960, height=540, *, resizable=True, target_fps=60)`
+
+Creates a game runner. Set `game.scene` to the scene to show, then call
+`game.run(update=None, draw=None)`. The optional update callback receives
+`(dt, input)`. The optional draw callback receives the pygame display surface
+after the scene has drawn, so it can draw overlays with pygame. Close the window
+or call `game.stop()` to exit. `Game.load_texture(path)` loads an image for an
+entity. `Game.image_texture(device)` turns a finished Luma `Device` into a
+pygame image surface, including a path-traced render.
+
+#### `Scene(background=(24, 28, 40))`
+
+Stores `entities`, `camera_x`, and `camera_y`. Call `scene.add(entity)` to add
+and return an entity, or `scene.remove(entity)` to remove it. `camera_x` and
+`camera_y` shift the drawn scene, allowing simple scrolling. The background is
+an `(r, g, b)` tuple or a packed Luma color.
+
+#### `Entity(x=0, y=0, width=32, height=32, color=(235, 190, 70), *, shape="rect", z=0, texture=None)`
+
+Creates a visible rectangle (`shape="rect"`) or ellipse (`shape="circle"`).
+Coordinates start at the top-left. Higher `z` values draw later, above lower
+ones. Set `visible=False` to hide it; set `velocity_x` or `velocity_y` in
+pixels/second to move it automatically. `entity.update(dt, input)` is an empty
+method intended for subclasses. `entity.draw(surface, camera_x, camera_y)` can
+also be overridden for custom drawing. Provide a texture surface to draw an
+image instead of a solid shape. `entity.collides_with(other)` checks overlap
+between the two rectangular bounds, even for circle-shaped entities.
+
+#### `Input`
+
+Passed to update callbacks each frame. Methods: `down(key)`, `pressed(key)`,
+`released(key)`, `mouse_down(button=1)`, `mouse_pressed(button=1)`, and
+`mouse_released(button=1)`. Mouse position is available as `mouse_x` and
+`mouse_y`. Key values are pygame key constants; mouse buttons start at 1 (left).
+
+### Show a path-traced image in the game
+
+The existing ray tracer renders the built-in 3D room into a `Device`. Convert
+that finished image into a surface, then put it on an entity like any other
+texture:
+
+```python
+from luma import Device, Entity, Game, Scene
+
+with Device(320, 200) as image:
+    image.raytrace(samples=8, bounces=3, backend="gpu")  # or backend="cpu"
+    texture = Game.image_texture(image)
+
+game = Game("Ray-traced backdrop", 960, 600)
+game.scene = Scene()
+game.scene.add(Entity(0, 0, 960, 600, texture=texture, z=-10))
+game.run()
+```
+
+The game display is managed by pygame-ce. Luma's GPU path tracer creates its
+own compute context for each render and copies the result to CPU memory before
+display. This makes the APIs usable together, but does not share a live GPU
+context or provide real-time ray tracing of game objects.
